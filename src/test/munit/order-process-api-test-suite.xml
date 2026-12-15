@@ -98,6 +98,43 @@ payload.error must equalTo("SERVICE_UNAVAILABLE")]]]></munit-tools:that>
 			</munit-tools:assert>
 		</munit:validation>
 	</munit:test>
+	<munit:test name="getOrders_backend429_returns429WithCorrelationId" doc:id="f32bc4ec-b127-43c8-a0e9-b87eba0286ac" description="Test">
+		<munit:behavior >
+			<munit-tools:mock-when doc:name="Mock when" doc:id="8c1a75d5-0a85-42cd-b5cc-b9885cc82736" processor="http:request">
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="Request" attributeName="doc:name" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:error typeId="HTTP:TOO_MANY_REQUESTS" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution >
+			<try doc:name="Try" doc:id="b619df23-8062-46ff-bbdb-ff6daa26b337" >
+				<flow-ref doc:name="Flow-ref to order-process-apiFlow" doc:id="0ca0ddb2-4ee4-4146-94ad-304002a5a3a5" name="order-process-apiFlow" />
+				<error-handler >
+					<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="1e86fe72-f992-4d08-bee5-1c382ea8ea46" type="ANY"/>
+				</error-handler>
+			</try>
+		</munit:execution>
+		<munit:validation >
+			<munit-tools:assert doc:name="Return 429" doc:id="42d46c68-8400-44f7-a75c-aa962b4202c5" message="Expected 429 status">
+				<munit-tools:that ><![CDATA[#[import * from dw::test::Asserts 
+ ---
+vars.httpStatus must equalTo(429)]]]></munit-tools:that>
+			</munit-tools:assert>
+			<munit-tools:assert doc:name="Too many Requests" doc:id="7bd1ba56-bba8-4d17-a2c3-5c0a885420b5" message="Expected error TOO_MAY_REQUEST">
+				<munit-tools:that ><![CDATA[#[import * from dw::test::Asserts 
+ ---
+payload.error must equalTo("TOO_MANY_REQUESTS")]]]></munit-tools:that>
+			</munit-tools:assert>
+			<munit-tools:assert doc:name="Correlation" doc:id="7c948887-273a-4ad4-9d16-95931c209bc7" message="Expected correlationId to True">
+				<munit-tools:that ><![CDATA[#[import * from dw::test::Asserts 
+ ---
+(payload.correlationId != null) must equalTo(true)]]]></munit-tools:that>
+			</munit-tools:assert>
+		</munit:validation>
+	</munit:test>
 
 
 </mule>
