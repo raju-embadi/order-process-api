@@ -1,0 +1,8 @@
+target/
+reports/
+.mule/
+.settings/
+.project
+.classpath
+*.jar
+src/main/resources/*secure*
