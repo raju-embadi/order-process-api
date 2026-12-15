@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns:munit="http://www.mulesoft.org/schema/mule/munit" xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xsi:schemaLocation="
+		http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+		http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
+		http://www.mulesoft.org/schema/mule/munit-tools  http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd">
+	<munit:config name="order-process-api-test-suite.xml" />
+	<munit:test name="getOrders-small-value-suite-order-process-apiFlowTest" doc:id="254d6be5-14cb-4cee-9acf-0478dfdfe461" description="Test">
+		<munit:behavior >
+			<munit-tools:mock-when doc:name="Mock when" doc:id="590897e6-2052-4a8c-b7cb-18eb5f2ff3dd" processor="http:request">
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="Request" attributeName="doc:name" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:payload value='#[output application/json&#10;---&#10;[&#10;  { orderId: "O-1", status: "SHIPPED", total: 45.5, orderDate: "2026-12-01", email: "a@example.com" },&#10;  { orderId: "O-2", status: "PENDING", total: 20, orderDate: "2026-12-03", email: "b@example.com" }&#10;]]' mediaType="application/json" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution >
+			<try doc:name="Try" doc:id="b542fe6b-03b9-4d50-80e4-57e6321fd11b" >
+				<flow-ref doc:name="Flow-ref to order-process-apiFlow" doc:id="66663d4b-42fc-405e-8b05-0080609984ac" name="order-process-apiFlow" />
+				<error-handler >
+					<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="baf3dca2-fd6e-4daa-9e32-d397ebb47b70" type="ANY"/>
+				</error-handler>
+			</try>
+		</munit:execution>
+		<munit:validation >
+			<munit-tools:assert doc:name="Expected 2 orders" doc:id="855170bd-ec39-402d-a771-d923f59e5fbe" message="Expected the Process API to return both mocked orders">
+				<munit-tools:that ><![CDATA[#[%dw 2.0
+import * from dw::test::Asserts
+---
+payload must haveSize(2)]]]></munit-tools:that>
+			</munit-tools:assert>
+			<munit-tools:assert doc:name="First order is high value" doc:id="2686b8e2-9368-403f-865f-74e71f086668" message="Expected isHighValue true for total 45.5">
+				<munit-tools:that ><![CDATA[#[%dw 2.0
+import * from dw::test::Asserts
+---
+payload[0].isHighValue must equalTo(true)]]]></munit-tools:that>
+			</munit-tools:assert>
+			<munit-tools:assert doc:name="Second order is not high value" doc:id="8e310cef-743f-40fa-9db8-d297bbd9be60" message="Expected isHighValue false for total 20">
+				<munit-tools:that ><![CDATA[#[%dw 2.0
+import * from dw::test::Asserts
+---
+payload[1].isHighValue must equalTo(false)]]]></munit-tools:that>
+			</munit-tools:assert>
+			<munit-tools:assert doc:name="First order keeps its fields and adds isHighValue" doc:id="3e438567-cecb-42d6-bd59-26573a4b4351" message="Whole order fields">
+				<munit-tools:that ><![CDATA[#[%dw 2.0
+import * from dw::test::Asserts
+---
+payload[0] must equalTo({
+  orderId: "O-1",
+  status: "SHIPPED",
+  total: 45.5,
+  orderDate: "2026-12-01",
+  email: "a@example.com",
+  isHighValue: true
+})]]]></munit-tools:that>
+			</munit-tools:assert>
+		</munit:validation>
+	</munit:test>
+
+
+</mule>
