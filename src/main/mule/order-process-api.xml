@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http"
-	xmlns="http://www.mulesoft.org/schema/mule/core"
-	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+<mule xmlns:validation="http://www.mulesoft.org/schema/mule/validation" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
 http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
-http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/validation http://www.mulesoft.org/schema/mule/validation/current/mule-validation.xsd">
 	<http:listener-config name="HTTP_Listener_config" doc:name="HTTP Listener config" doc:id="4c69f4d5-aecc-40b4-9e13-236d64a04dfb" >
 		<http:listener-connection host="0.0.0.0" port="8082" />
 	</http:listener-config>
@@ -16,10 +17,13 @@ http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/
 		<http:listener doc:name="Listener" doc:id="71a9fea4-a38a-41b8-bcd1-375e06a5ca08" config-ref="HTTP_Listener_config" path="/process/orders" allowedMethods="GET">
 			<ee:repeatable-file-store-stream bufferUnit="MB" />
 			<reconnect-forever />
+			<http:error-response statusCode="#[vars.httpStatus default 500]">
+				<http:body ><![CDATA[#[payload]]]></http:body>
+			</http:error-response>
 		</http:listener>
 		<logger level="INFO" doc:name="Logger" doc:id="9fde6d13-0254-4584-8a3c-6309c7739851" message="#['START process api get-orders correlationId=' ++ correlationId]"/>
-		<http:request method="GET" doc:name="Request" doc:id="e66310aa-ff7a-46ea-9b39-5489cd62ece3" config-ref="HTTP_Request_configuration" path="/orders">
-			<http:body ><![CDATA[#[attributes.queryParams]]]></http:body>
+		<http:request method="GET" doc:name="Request" config-ref="HTTP_Request_configuration" path="/orders">
+   			 <http:query-params><![CDATA[#[attributes.queryParams]]]></http:query-params>
 		</http:request>
 		<ee:transform doc:name="Transform Message" doc:id="93cd28ee-bfba-4de8-9f88-d51d0dcb9466" >
 			<ee:message >
@@ -27,5 +31,37 @@ http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/
 			</ee:message>
 		</ee:transform>
 		<logger level="INFO" doc:name="Logger" doc:id="606961bc-2e7f-411d-a3a2-04ff6702092a" message="#['END process api get-orders correlationId=' ++ correlationId]"/>
+		<error-handler >
+			<on-error-propagate enableNotifications="true" logException="true" doc:name="503 Connectivity" doc:id="bdefc9b7-ce7f-48b7-944d-f900a5832f36" type="HTTP:CONNECTIVITY">
+				<set-variable value="#[503]" doc:name="Set Variable" doc:id="e6147f70-0fc1-4c4b-8269-7c10a8c3446d" variableName="httpStatus"/>
+				<ee:transform doc:name="Transform Message" doc:id="fa3d4ef0-7d17-4a7f-b90f-207b00ca95c2" >
+					<ee:message >
+						<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+    error: "SERVICE_UNAVAILABLE",
+    message: "A downstream service is unavailable. Please retry later.",
+    correlationId: correlationId
+}]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</on-error-propagate>
+			<on-error-propagate enableNotifications="true" logException="true" doc:name="500 Error Catch" doc:id="06f97c2b-da63-459f-a7d8-1b2a162b2d3f" type="ANY">
+				<set-variable value="#[500]" doc:name="Set Variable" doc:id="982e0cbb-c5fd-49d3-ae24-2670600056b7" variableName="httpStatus"/>
+				<ee:transform doc:name="Transform Message" doc:id="1f4181ab-6129-45cb-a034-f71bc885f5a6" >
+					<ee:message >
+						<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+    error: "INTERNAL_SERVER_ERROR",
+    message: "An unexpected error occurred. Please contact support.",
+    correlationId: correlationId
+}]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</on-error-propagate>
+		</error-handler>
 	</flow>
 </mule>
