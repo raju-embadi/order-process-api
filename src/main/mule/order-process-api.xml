@@ -1,5 +1,31 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
-	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-	xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd"></mule>
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<http:listener-config name="HTTP_Listener_config" doc:name="HTTP Listener config" doc:id="4c69f4d5-aecc-40b4-9e13-236d64a04dfb" >
+		<http:listener-connection host="0.0.0.0" port="8082" />
+	</http:listener-config>
+	<http:request-config name="HTTP_Request_configuration" doc:name="HTTP Request configuration" doc:id="d210e008-e93f-4acd-9548-a2b02cdbf7d5" responseTimeout="#[5000]" >
+		<http:request-connection host="${system.host}" port="${system.port}" />
+	</http:request-config>
+	<configuration-properties doc:name="Configuration properties" doc:id="5436cf0b-22c5-4320-bf33-4e588f9eb543" file="config.yaml" />
+	<flow name="order-process-apiFlow" doc:id="721d8dba-73be-471a-b612-be709bfa79a0" >
+		<http:listener doc:name="Listener" doc:id="71a9fea4-a38a-41b8-bcd1-375e06a5ca08" config-ref="HTTP_Listener_config" path="/process/orders" allowedMethods="GET">
+			<ee:repeatable-file-store-stream bufferUnit="MB" />
+			<reconnect-forever />
+		</http:listener>
+		<logger level="INFO" doc:name="Logger" doc:id="9fde6d13-0254-4584-8a3c-6309c7739851" message="#['START process api get-orders correlationId=' ++ correlationId]"/>
+		<http:request method="GET" doc:name="Request" doc:id="e66310aa-ff7a-46ea-9b39-5489cd62ece3" config-ref="HTTP_Request_configuration" path="/orders">
+			<http:body ><![CDATA[#[attributes.queryParams]]]></http:body>
+		</http:request>
+		<ee:transform doc:name="Transform Message" doc:id="93cd28ee-bfba-4de8-9f88-d51d0dcb9466" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0output application/jsonvar highValueThreshold = 40---(payload default [])  map ((order) -> order ++ { isHighValue: (order.total default 0) > highValueThreshold })]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="Logger" doc:id="606961bc-2e7f-411d-a3a2-04ff6702092a" message="#['END process api get-orders correlationId=' ++ correlationId]"/>
+	</flow>
+</mule>
