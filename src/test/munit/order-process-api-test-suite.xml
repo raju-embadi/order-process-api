@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns:munit="http://www.mulesoft.org/schema/mule/munit" xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xsi:schemaLocation="
+		http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+		http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
+		http://www.mulesoft.org/schema/mule/munit-tools  http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd">
+	<munit:config name="order-process-api-test-suite.xml" />
+	<munit:test name="getOrders-small-value-suite-order-process-apiFlowTest" doc:id="254d6be5-14cb-4cee-9acf-0478dfdfe461" description="Test">
+		<munit:behavior >
+			<munit-tools:mock-when doc:name="Mock when" doc:id="590897e6-2052-4a8c-b7cb-18eb5f2ff3dd" processor="http:request">
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="Request" attributeName="doc:name" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:payload value='#[output application/json&#10;---&#10;[&#10;  { orderId: "O-1", status: "SHIPPED", total: 45.5, orderDate: "2026-12-01", email: "a@example.com" },&#10;  { orderId: "O-2", status: "PENDING", total: 20, orderDate: "2026-12-03", email: "b@example.com" }&#10;]]' mediaType="application/json" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution >
+			<try doc:name="Try" doc:id="b542fe6b-03b9-4d50-80e4-57e6321fd11b" >
+				<flow-ref doc:name="Flow-ref to order-process-apiFlow" doc:id="66663d4b-42fc-405e-8b05-0080609984ac" name="order-process-apiFlow" />
+				<error-handler >
+					<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="baf3dca2-fd6e-4daa-9e32-d397ebb47b70" type="ANY"/>
+				</error-handler>
+			</try>
+		</munit:execution>
+		<munit:validation >
+			<munit-tools:assert doc:name="Expected 2 orders" doc:id="855170bd-ec39-402d-a771-d923f59e5fbe" message="Expected the Process API to return both mocked orders">
+				<munit-tools:that ><![CDATA[#[%dw 2.0
+import * from dw::test::Asserts
+---
+payload must haveSize(2)]]]></munit-tools:that>
+			</munit-tools:assert>
+			<munit-tools:assert doc:name="First order is high value" doc:id="2686b8e2-9368-403f-865f-74e71f086668" message="Expected isHighValue true for total 45.5">
+				<munit-tools:that ><![CDATA[#[%dw 2.0
+import * from dw::test::Asserts
+---
+payload[0].isHighValue must equalTo(true)]]]></munit-tools:that>
+			</munit-tools:assert>
+			<munit-tools:assert doc:name="Second order is not high value" doc:id="8e310cef-743f-40fa-9db8-d297bbd9be60" message="Expected isHighValue false for total 20">
+				<munit-tools:that ><![CDATA[#[%dw 2.0
+import * from dw::test::Asserts
+---
+payload[1].isHighValue must equalTo(false)]]]></munit-tools:that>
+			</munit-tools:assert>
+			<munit-tools:assert doc:name="First order keeps its fields and adds isHighValue" doc:id="3e438567-cecb-42d6-bd59-26573a4b4351" message="Whole order fields">
+				<munit-tools:that ><![CDATA[#[%dw 2.0
+import * from dw::test::Asserts
+---
+payload[0] must equalTo({
+  orderId: "O-1",
+  status: "SHIPPED",
+  total: 45.5,
+  orderDate: "2026-12-01",
+  email: "a@example.com",
+  isHighValue: true
+})]]]></munit-tools:that>
+			</munit-tools:assert>
+		</munit:validation>
+	</munit:test>
+	<munit:test name="return-503-test-suite-order-process-apiFlowTest" doc:id="0dc0c0b4-6572-431b-8c73-e40c12ac7753" description="Test">
+		<munit:behavior >
+			<munit-tools:mock-when doc:name="Connectivity Returns 503" doc:id="03f80cfd-d383-44e1-b563-773f7a9bac33" processor="http:request">
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="Request" attributeName="doc:name" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:error typeId="HTTP:CONNECTIVITY" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution >
+			<try doc:name="Try" doc:id="4998d0c2-25d9-4f93-8008-381b5529252f" >
+				<flow-ref doc:name="Flow-ref to order-process-apiFlow" doc:id="c79a2909-9617-4d13-907b-7e6458381518" name="order-process-apiFlow" />
+				<error-handler >
+					<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="3625c056-8cab-4913-8d08-f2252768b7d0" type="ANY"/>
+				</error-handler>
+			</try>
+		</munit:execution>
+		<munit:validation >
+			<munit-tools:assert doc:name="httpStatus 503" doc:id="e4704ec2-26b5-4d04-beb4-ea7fa0a33c95" message="Expected Status 503">
+				<munit-tools:that ><![CDATA[#[import * from dw::test::Asserts 
+ ---
+vars.httpStatus must equalTo(503)]]]></munit-tools:that>
+			</munit-tools:assert>
+			<munit-tools:assert doc:name="Expression payload failed with Error" doc:id="0da315b0-4f00-488b-a80b-caea1a14ed55" message="Expected Service unavailable">
+				<munit-tools:that ><![CDATA[#[import * from dw::test::Asserts 
+ ---
+payload.error must equalTo("SERVICE_UNAVAILABLE")]]]></munit-tools:that>
+			</munit-tools:assert>
+			<munit-tools:assert doc:name="Expression correlationid not null" doc:id="b9a5af48-7a1f-4730-8058-32247ee92f8b" message="Expected correlationId">
+				<munit-tools:that ><![CDATA[#[import * from dw::test::Asserts 
+ ---
+(payload.correlationId != null) must equalTo(true)]]]></munit-tools:that>
+			</munit-tools:assert>
+		</munit:validation>
+	</munit:test>
+	<munit:test name="getOrders_backend429_returns429WithCorrelationId" doc:id="f32bc4ec-b127-43c8-a0e9-b87eba0286ac" description="Test">
+		<munit:behavior >
+			<munit-tools:mock-when doc:name="Mock when" doc:id="8c1a75d5-0a85-42cd-b5cc-b9885cc82736" processor="http:request">
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="Request" attributeName="doc:name" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:error typeId="HTTP:TOO_MANY_REQUESTS" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution >
+			<try doc:name="Try" doc:id="b619df23-8062-46ff-bbdb-ff6daa26b337" >
+				<flow-ref doc:name="Flow-ref to order-process-apiFlow" doc:id="0ca0ddb2-4ee4-4146-94ad-304002a5a3a5" name="order-process-apiFlow" />
+				<error-handler >
+					<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="1e86fe72-f992-4d08-bee5-1c382ea8ea46" type="ANY"/>
+				</error-handler>
+			</try>
+		</munit:execution>
+		<munit:validation >
+			<munit-tools:assert doc:name="Return 429" doc:id="42d46c68-8400-44f7-a75c-aa962b4202c5" message="Expected 429 status">
+				<munit-tools:that ><![CDATA[#[import * from dw::test::Asserts 
+ ---
+vars.httpStatus must equalTo(429)]]]></munit-tools:that>
+			</munit-tools:assert>
+			<munit-tools:assert doc:name="Too many Requests" doc:id="7bd1ba56-bba8-4d17-a2c3-5c0a885420b5" message="Expected error code TOO_MANY_REQUESTS in response body">
+				<munit-tools:that ><![CDATA[#[import * from dw::test::Asserts 
+ ---
+payload.error must equalTo("TOO_MANY_REQUESTS")]]]></munit-tools:that>
+			</munit-tools:assert>
+			<munit-tools:assert doc:name="Correlation" doc:id="7c948887-273a-4ad4-9d16-95931c209bc7" message="Expected a correlationId in the error response">
+				<munit-tools:that ><![CDATA[#[import * from dw::test::Asserts 
+ ---
+(payload.correlationId != null) must equalTo(true)]]]></munit-tools:that>
+			</munit-tools:assert>
+		</munit:validation>
+	</munit:test>
+
+
+</mule>
