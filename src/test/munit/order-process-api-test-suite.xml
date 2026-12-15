@@ -61,6 +61,43 @@ payload[0] must equalTo({
 			</munit-tools:assert>
 		</munit:validation>
 	</munit:test>
+	<munit:test name="return-503-test-suite-order-process-apiFlowTest" doc:id="0dc0c0b4-6572-431b-8c73-e40c12ac7753" description="Test">
+		<munit:behavior >
+			<munit-tools:mock-when doc:name="Connectivity Returns 503" doc:id="03f80cfd-d383-44e1-b563-773f7a9bac33" processor="http:request">
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="Request" attributeName="doc:name" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:error typeId="HTTP:CONNECTIVITY" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution >
+			<try doc:name="Try" doc:id="4998d0c2-25d9-4f93-8008-381b5529252f" >
+				<flow-ref doc:name="Flow-ref to order-process-apiFlow" doc:id="c79a2909-9617-4d13-907b-7e6458381518" name="order-process-apiFlow" />
+				<error-handler >
+					<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="3625c056-8cab-4913-8d08-f2252768b7d0" type="ANY"/>
+				</error-handler>
+			</try>
+		</munit:execution>
+		<munit:validation >
+			<munit-tools:assert doc:name="httpStatus 503" doc:id="e4704ec2-26b5-4d04-beb4-ea7fa0a33c95" message="Expected Status 503">
+				<munit-tools:that ><![CDATA[#[import * from dw::test::Asserts 
+ ---
+vars.httpStatus must equalTo(503)]]]></munit-tools:that>
+			</munit-tools:assert>
+			<munit-tools:assert doc:name="Expression payload failed with Error" doc:id="0da315b0-4f00-488b-a80b-caea1a14ed55" message="Expected Service unavailable">
+				<munit-tools:that ><![CDATA[#[import * from dw::test::Asserts 
+ ---
+payload.error must equalTo("SERVICE_UNAVAILABLE")]]]></munit-tools:that>
+			</munit-tools:assert>
+			<munit-tools:assert doc:name="Expression correlationid not null" doc:id="b9a5af48-7a1f-4730-8058-32247ee92f8b" message="Expected correlationId">
+				<munit-tools:that ><![CDATA[#[import * from dw::test::Asserts 
+ ---
+(payload.correlationId != null) must equalTo(true)]]]></munit-tools:that>
+			</munit-tools:assert>
+		</munit:validation>
+	</munit:test>
 
 
 </mule>
