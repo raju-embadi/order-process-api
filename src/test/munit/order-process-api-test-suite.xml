@@ -123,12 +123,12 @@ payload.error must equalTo("SERVICE_UNAVAILABLE")]]]></munit-tools:that>
  ---
 vars.httpStatus must equalTo(429)]]]></munit-tools:that>
 			</munit-tools:assert>
-			<munit-tools:assert doc:name="Too many Requests" doc:id="7bd1ba56-bba8-4d17-a2c3-5c0a885420b5" message="Expected error TOO_MAY_REQUEST">
+			<munit-tools:assert doc:name="Too many Requests" doc:id="7bd1ba56-bba8-4d17-a2c3-5c0a885420b5" message="Expected error code TOO_MANY_REQUESTS in response body">
 				<munit-tools:that ><![CDATA[#[import * from dw::test::Asserts 
  ---
 payload.error must equalTo("TOO_MANY_REQUESTS")]]]></munit-tools:that>
 			</munit-tools:assert>
-			<munit-tools:assert doc:name="Correlation" doc:id="7c948887-273a-4ad4-9d16-95931c209bc7" message="Expected correlationId to True">
+			<munit-tools:assert doc:name="Correlation" doc:id="7c948887-273a-4ad4-9d16-95931c209bc7" message="Expected a correlationId in the error response">
 				<munit-tools:that ><![CDATA[#[import * from dw::test::Asserts 
  ---
 (payload.correlationId != null) must equalTo(true)]]]></munit-tools:that>

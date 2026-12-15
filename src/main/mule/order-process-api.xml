@@ -63,6 +63,22 @@ output application/json
         </ee:message>
     </ee:transform>
 </on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true"
+    doc:name="Handle Too Many Requests" type="HTTP:TOO_MANY_REQUESTS">
+    <set-variable value="#[429]" variableName="httpStatus" doc:name="Set HTTP 429"/>
+    <ee:transform doc:name="Build 429 body">
+        <ee:message>
+            <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+    error: "TOO_MANY_REQUESTS",
+    message: "Rate limit exceeded. Please retry later.",
+    correlationId: correlationId
+}]]></ee:set-payload>
+        </ee:message>
+    </ee:transform>
+</on-error-propagate>
 			<on-error-propagate enableNotifications="true" logException="true" doc:name="500 Error Catch" doc:id="06f97c2b-da63-459f-a7d8-1b2a162b2d3f" type="ANY">
 				<set-variable value="#[500]" doc:name="Set Variable" doc:id="982e0cbb-c5fd-49d3-ae24-2670600056b7" variableName="httpStatus"/>
 				<ee:transform doc:name="Transform Message" doc:id="1f4181ab-6129-45cb-a034-f71bc885f5a6" >
