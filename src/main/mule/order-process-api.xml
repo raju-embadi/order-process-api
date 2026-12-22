@@ -23,6 +23,7 @@ http://www.mulesoft.org/schema/mule/validation http://www.mulesoft.org/schema/mu
 		</http:listener>
 		<logger level="INFO" doc:name="Logger" doc:id="9fde6d13-0254-4584-8a3c-6309c7739851" message="#['START process api get-orders correlationId=' ++ correlationId]"/>
 		<http:request method="GET" doc:name="Request" config-ref="HTTP_Request_configuration" path="/orders">
+		<http:headers><![CDATA[#[{'client_id': '${system.clientId}', 'client_secret': '${system.clientSecret}'}]]]></http:headers>
    			 <http:query-params><![CDATA[#[attributes.queryParams]]]></http:query-params>
 		</http:request>
 		<ee:transform doc:name="Transform Message" doc:id="93cd28ee-bfba-4de8-9f88-d51d0dcb9466" >
