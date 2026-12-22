@@ -80,6 +80,21 @@ output application/json
         </ee:message>
     </ee:transform>
 </on-error-propagate>
+<on-error-propagate enableNotifications="true" logException="true" doc:name="Handle Upstream Auth Failed" type="HTTP:UNAUTHORIZED">
+    <set-variable value="#[500]" doc:name="Set Variable" variableName="httpStatus"/>
+    <ee:transform doc:name="Transform Message">
+        <ee:message>
+            <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+    error: "UPSTREAM_AUTH_FAILED",
+    message: "The service could not authenticate with a downstream system. Please contact support.",
+    correlationId: correlationId
+}]]></ee:set-payload>
+        </ee:message>
+    </ee:transform>
+</on-error-propagate>
 			<on-error-propagate enableNotifications="true" logException="true" doc:name="500 Error Catch" doc:id="06f97c2b-da63-459f-a7d8-1b2a162b2d3f" type="ANY">
 				<set-variable value="#[500]" doc:name="Set Variable" doc:id="982e0cbb-c5fd-49d3-ae24-2670600056b7" variableName="httpStatus"/>
 				<ee:transform doc:name="Transform Message" doc:id="1f4181ab-6129-45cb-a034-f71bc885f5a6" >
