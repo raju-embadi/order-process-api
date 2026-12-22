@@ -8,6 +8,8 @@
 		http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
 		http://www.mulesoft.org/schema/mule/munit-tools  http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd">
 	<munit:config name="order-process-api-test-suite.xml" />
+	<global-property name="system.clientId" value="test-client-id" />
+<global-property name="system.clientSecret" value="test-client-secret" />
 	<munit:test name="getOrders-small-value-suite-order-process-apiFlowTest" doc:id="254d6be5-14cb-4cee-9acf-0478dfdfe461" description="Test">
 		<munit:behavior >
 			<munit-tools:mock-when doc:name="Mock when" doc:id="590897e6-2052-4a8c-b7cb-18eb5f2ff3dd" processor="http:request">
